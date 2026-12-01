@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amrita Crossing AI — Live Angle & ROI Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1.5rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.15s;
+    }
+    .nav-link:hover { color: #fff; border-color: rgba(255,255,255,0.25); }
+
+    /* Main Split Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.25rem;
+      padding: 1.25rem 1.5rem;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* Image Viewport */
+    .viewport-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 1rem;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+
+    .btn:hover { background: #1e293b; border-color: rgba(255,255,255,0.25); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--blue);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #2563eb; }
+
+    .btn-draw {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .btn-draw.active {
+      background: var(--amber);
+      color: #000;
+      border-color: #fbbf24;
+    }
+
+    .btn-test {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #34d399;
+      color: #fff;
+      font-size: 0.95rem;
+      padding: 0.6rem 1.4rem;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+    .btn-test:hover { filter: brightness(1.08); }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      min-height: 440px;
+      background: #050811;
+      border: 2px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .canvas-stage.has-image {
+      border-style: solid;
+      border-color: var(--border);
+    }
+
+    .empty-prompt {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .empty-prompt .icon { font-size: 2.5rem; margin-bottom: 0.6rem; }
+    .empty-prompt h3 { color: #fff; font-size: 1.05rem; margin-bottom: 0.3rem; }
+    .empty-prompt p { font-size: 0.85rem; }
+
+    .stage-img-wrap {
+      position: relative;
+      display: none;
+      max-width: 100%;
+    }
+
+    .stage-img-wrap img {
+      display: block;
+      max-width: 100%;
+      max-height: 58vh;
+      object-fit: contain;
+      user-select: none;
+    }
+
+    .stage-img-wrap canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .draw-hint-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.85rem;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: #fde68a;
+    }
+
+    /* Controls Bar Below Image */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .select-profile {
+      background: var(--card);
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.85rem;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      min-width: 210px;
+      outline: none;
+      cursor: pointer;
+    }
+    .select-profile:focus { border-color: var(--blue); }
+
+    /* Right Result Panel */
+    .result-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-banner {
+      padding: 1.1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+    }
+
+    .status-banner.safe {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .status-banner.warning {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .status-banner.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.7);
+      animation: pulseDanger 1.2s infinite;
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.45); }
+    }
+
+    .banner-icon { font-size: 1.75rem; line-height: 1; }
+    .banner-heading { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.25rem; }
+    .banner-sub { font-size: 0.85rem; color: #cbd5e1; line-height: 1.35; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .metric-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .metric-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .override-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.9rem;
+      font-size: 0.82rem;
+    }
+
+    .override-box .title {
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .radio-row label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+
+    .rules-reference {
+      margin-top: auto;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .rules-reference strong { color: #e2e8f0; }
+
+    .audio-pill {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .audio-pill.on { color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>AMRITA CROSSING AI — ANGLE & ROI DEMO</h1>
+        <p>Open any angled photo • Select profile or draw 4-point ROI • Test gate, student & train logic</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="btnAudioToggle" class="audio-pill on" onclick="toggleAudio()">🔊 Alert Beep: ON</button>
+      <a href="/" class="nav-link">← Main Dashboard</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Image + ROI + Controls -->
+    <section class="panel">
+      <div class="viewport-header">
+        <div class="control-group">
+          <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">📁 Open Image</button>
+          <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleImageOpen(event)">
+          <span id="fileNameDisplay" style="font-size: 0.82rem; color: var(--muted);">No image opened</span>
+        </div>
+
+        <div class="control-group" id="viewModeActions" style="display: none;">
+          <button class="btn" id="btnBackToEdit" onclick="showEditView()" style="display: none;">✏️ Adjust ROI</button>
+          <button class="btn" id="btnDownloadProof" onclick="downloadProof()" style="display: none;">📸 Save Result</button>
+        </div>
+      </div>
+
+      <!-- 4-Point Click Hint -->
+      <div class="draw-hint-bar" id="drawHintBar">
+        <span id="drawHintText">👆 Click 4 corners around the track crossing zone on the image (Point 1 of 4)</span>
+        <button class="btn" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;" onclick="cancelDrawMode()">Cancel</button>
+      </div>
+
+      <!-- Image & Canvas Viewport -->
+      <div class="canvas-stage" id="canvasStage">
+        <div class="empty-prompt" id="emptyPrompt" onclick="document.getElementById('fileInput').click()">
+          <div class="icon">📷</div>
+          <h3>Open Any Crossing Photo to Start</h3>
+          <p>Click here or drag & drop an image from any camera angle</p>
+        </div>
+
+        <div class="stage-img-wrap" id="stageImgWrap">
+          <img id="previewImg" src="" alt="Crossing Frame" onload="onImgLoaded()">
+          <canvas id="roiCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Controls: Dropdown Profile, Draw ROI, Test Button -->
+      <div class="controls-bar">
+        <div class="control-group">
+          <select id="profileDropdown" class="select-profile" onchange="onProfileSelected()">
+            <option value="">-- Select Saved Profile --</option>
+          </select>
+          <button class="btn btn-draw" id="btnDrawRoi" onclick="startDrawNewRoi()">✏️ Draw New ROI (4 Points)</button>
+          <button class="btn" id="btnSaveProfile" onclick="saveDrawnProfile()" title="Save current ROI as a reusable profile">💾 Save Profile</button>
+        </div>
+
+        <button class="btn btn-test" id="btnRunTest" onclick="runTest()" disabled>🚀 Test Image</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Detection Results & Logic -->
+    <section class="panel">
+      <div class="result-title">
+        <span>Detection Result</span>
+        <span id="evalTimestamp" style="font-size: 0.75rem; color: var(--muted); font-weight: 400;">Ready</span>
+      </div>
+
+      <div class="status-banner" id="resultBanner">
+        <div class="banner-icon" id="bannerIcon">🎯</div>
+        <div>
+          <div class="banner-heading" id="bannerTitle">Waiting for Test</div>
+          <div class="banner-sub" id="bannerSub">Open an image, pick a profile or click 4 points to mark the track zone, and press Test.</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Gate Status</div>
+          <div class="metric-val" id="resGate">--</div>
+          <div class="metric-sub" id="resGateSub">Auto-detected angle</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Train Detected</div>
+          <div class="metric-val" id="resTrain">--</div>
+          <div class="metric-sub" id="resTrainSub">Track occupancy</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Students Inside ROI</div>
+          <div class="metric-val" id="resInRoi">--</div>
+          <div class="metric-sub" id="resInRoiSub">Footprint check</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total Persons</div>
+          <div class="metric-val" id="resPersons">--</div>
+          <div class="metric-sub">Bystanders + crossing</div>
+        </div>
+      </div>
+
+      <div class="override-box" id="voiceCalloutBox" style="display: none; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08);">
+        <div class="title" style="display: flex; justify-content: space-between; align-items: center; color: #fbbf24;">
+          <span>🔊 PA Speaker Callout (Targeted Identity)</span>
+          <button class="btn" style="padding: 0.2rem 0.55rem; font-size: 0.72rem;" onclick="replayVoiceCallout()">▶ Speak Again</button>
+        </div>
+        <div id="voiceCalloutText" style="font-size: 0.88rem; color: #fff; font-weight: 500; line-height: 1.4;"></div>
+      </div>
+
+      <div class="override-box">
+        <div class="title">Gate Detection Mode</div>
+        <div class="radio-row">
+          <label><input type="radio" name="gateMode" value="auto" checked> <span>Auto-Detect Gate (AI)</span></label>
+          <label><input type="radio" name="gateMode" value="closed"> <span>Force Closed</span></label>
+          <label><input type="radio" name="gateMode" value="open"> <span>Force Open</span></label>
+        </div>
+      </div>
+
+      <div class="rules-reference">
+        <strong>Safety Decision Rules:</strong><br>
+        • <strong>Gate CLOSED + Student in ROI + Train:</strong> 🚨 Critical Alert + Beep<br>
+        • <strong>Gate CLOSED + Student in ROI:</strong> ⚠️ Trespass Warning<br>
+        • <strong>Gate CLOSED + Train (ROI Clear):</strong> 🚂 Train Caution<br>
+        • <strong>Gate OPEN + Student in ROI:</strong> 🟢 Safe — Authorized Transit
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentFile = null;
+    let rawImageDataUrl = null;
+    let annotatedDataUrl = null;
+    let lastDownloadUrl = null;
+    let lastDownloadName = 'result.jpg';
+
+    let profiles = {};
+    let roiPoints = [
+      { x: 0.22, y: 0.52 },
+      { x: 0.82, y: 0.54 },
+      { x: 0.88, y: 0.74 },
+      { x: 0.12, y: 0.70 }
+    ];
+
+    let isDrawMode = false;
+    let drawnPoints = [];
+    let dragIdx = null;
+    let showingAnnotated = false;
+    let audioEnabled = true;
+    let lastVoiceCallout = '';
+
+    // Load saved profiles on startup
+    async function loadProfiles() {
+      try {
+        const res = await fetch('/api/roi');
+        const data = await res.json();
+        profiles = data.profiles || {};
+        const select = document.getElementById('profileDropdown');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">-- Select Saved Profile --</option>';
+
+        Object.keys(profiles).forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name + (name === data.active_profile ? ' ★' : '');
+          select.appendChild(opt);
+        });
+
+        if (currentVal && profiles[currentVal]) {
+          select.value = currentVal;
+        } else if (data.active_profile && profiles[data.active_profile]) {
+          select.value = data.active_profile;
+          applyProfile(data.active_profile);
+        }
+      } catch (err) {
+        console.error('Could not load profiles:', err);
+      }
+    }
+
+    function applyProfile(name) {
+      const prof = profiles[name];
+      if (!prof || !prof.polygon_normalized) return;
+      roiPoints = prof.polygon_normalized.map(p => ({ x: p[0], y: p[1] }));
+      if (showingAnnotated) showEditView();
+      drawCanvas();
+    }
+
+    function onProfileSelected() {
+      const name = document.getElementById('profileDropdown').value;
+      if (name) {
+        cancelDrawMode();
+        applyProfile(name);
+      }
+    }
+
+    // Open Image (Click or Drag & Drop)
+    function handleImageOpen(event) {
+      const file = event.target.files[0];
+      if (file) loadImageFile(file);
+    }
+
+    function loadImageFile(file) {
+      currentFile = file;
+      document.getElementById('fileNameDisplay').textContent = file.name;
+      document.getElementById('btnRunTest').disabled = false;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        rawImageDataUrl = e.target.result;
+        showingAnnotated = false;
+        document.getElementById('emptyPrompt').style.display = 'none';
+        document.getElementById('stageImgWrap').style.display = 'inline-block';
+        document.getElementById('canvasStage').classList.add('has-image');
+        document.getElementById('viewModeActions').style.display = 'none';
+        document.getElementById('previewImg').src = rawImageDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Wire Drag & Drop on Stage
+    const stage = document.getElementById('canvasStage');
+    stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.style.borderColor = '#3b82f6'; });
+    stage.addEventListener('dragleave', () => { stage.style.borderColor = ''; });
+    stage.addEventListener('drop', (e) => {
+      e.preventDefault();
+      stage.style.borderColor = '';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadImageFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function onImgLoaded() {
+      syncCanvas();
+      drawCanvas();
+    }
+
+    function syncCanvas() {
+      const img = document.getElementById('previewImg');
+      const canvas = document.getElementById('roiCanvas');
+      if (img && canvas && img.clientWidth > 0) {
+        canvas.width = img.clientWidth;
+        canvas.height = img.clientHeight;
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      syncCanvas();
+      drawCanvas();
+    });
+
+    // 4-Point Click Drawing Mode
+    function startDrawNewRoi() {
+      if (!currentFile) {
+        alert('Please open an image first.');
+        return;
+      }
+      if (showingAnnotated) showEditView();
+      isDrawMode = true;
+      drawnPoints = [];
+      document.getElementById('btnDrawRoi').classList.add('active');
+      document.getElementById('drawHintBar').style.display = 'flex';
+      document.getElementById('drawHintText').textContent = '👆 Click 4 corners around the track crossing zone (Point 1 of 4)';
+      drawCanvas();
+    }
+
+    function cancelDrawMode() {
+      isDrawMode = false;
+      drawnPoints = [];
+      document.getElementById('btnDrawRoi').classList.remove('active');
+      document.getElementById('drawHintBar').style.display = 'none';
+      drawCanvas();
+    }
+
+    // Canvas Mouse Interactions
+    const canvas = document.getElementById('roiCanvas');
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - rect.left) / canvas.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - rect.top) / canvas.height)),
+        px: e.clientX - rect.left,
+        py: e.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (showingAnnotated) return;
+      const pos = getPos(e);
+
+      if (isDrawMode) {
+        drawnPoints.push({ x: pos.x, y: pos.y });
+        if (drawnPoints.length < 4) {
+          document.getElementById('drawHintText').textContent =
+            `👆 Click corner ${drawnPoints.length + 1} of 4`;
+        } else {
+          roiPoints = [...drawnPoints];
+          isDrawMode = false;
+          drawnPoints = [];
+          document.getElementById('btnDrawRoi').classList.remove('active');
+          document.getElementById('drawHintBar').style.display = 'none';
+          document.getElementById('profileDropdown').value = '';
+        }
+        drawCanvas();
+        return;
+      }
+
+      // Otherwise check if grabbing existing point to fine-tune
+      for (let i = 0; i < roiPoints.length; i++) {
+        const hx = roiPoints[i].x * canvas.width;
+        const hy = roiPoints[i].y * canvas.height;
+        if (Math.hypot(pos.px - hx, pos.py - hy) <= 22) {
+          dragIdx = i;
+          drawCanvas();
+          break;
+        }
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (dragIdx === null || showingAnnotated) return;
+      const pos = getPos(e);
+      roiPoints[dragIdx].x = pos.x;
+      roiPoints[dragIdx].y = pos.y;
+      drawCanvas();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (dragIdx !== null) {
+        dragIdx = null;
+        drawCanvas();
+      }
+    });
+
+    function drawCanvas() {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (showingAnnotated) return;
+
+      const pts = isDrawMode ? drawnPoints : roiPoints;
+      if (!pts.length) return;
+
+      // Polygon / Path
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x * w, p.y * h);
+        else ctx.lineTo(p.x * w, p.y * h);
+      });
+      if (!isDrawMode && pts.length >= 3) {
+        ctx.closePath();
+        ctx.fillStyle = (dragIdx !== null) ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.22)';
+        ctx.fill();
+      }
+
+      ctx.setLineDash([8, 4]);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = (dragIdx !== null) ? 1.5 : 2.5;
+      ctx.stroke();
+
+      // Clean Minimal Pin Handles (Zero Big Text Obstruction)
+      ctx.setLineDash([]);
+      pts.forEach((p, i) => {
+        const px = p.x * w;
+        const py = p.y * h;
+        const active = (dragIdx === i);
+
+        ctx.beginPath();
+        ctx.arc(px, py, active ? 9 : 7, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#3b82f6' : '#ef4444';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        if (active) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px - 16, py); ctx.lineTo(px - 4, py);
+          ctx.moveTo(px + 4, py); ctx.lineTo(px + 16, py);
+          ctx.moveTo(px, py - 16); ctx.lineTo(px, py - 4);
+          ctx.moveTo(px, py + 4); ctx.lineTo(px, py + 16);
+          ctx.stroke();
+        }
+      });
+    }
+
+    // Save Drawn ROI as Reusable Profile
+    async function saveDrawnProfile() {
+      const name = prompt('Enter a name for this Camera / Angle ROI Profile:', `Demo Angle ${Object.keys(profiles).length + 1}`);
+      if (!name || !name.trim()) return;
+
+      const poly = roiPoints.map(p => [Math.round(p.x * 1000) / 1000, Math.round(p.y * 1000) / 1000]);
+      try {
+        const res = await fetch('/api/roi/save_profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name.trim(),
+            description: 'Calibrated via Demo UI',
+            polygon: poly,
+            set_active: false
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          await loadProfiles();
+          document.getElementById('profileDropdown').value = name.trim();
+        } else {
+          alert(data.error || 'Could not save profile');
+        }
+      } catch (err) {
+        alert('Save error: ' + err.message);
+      }
+    }
+
+    // Run AI Test
+    async function runTest() {
+      if (!currentFile) return;
+
+      const btn = document.getElementById('btnRunTest');
+      btn.disabled = true;
+      btn.textContent = '⏳ Running AI...';
+
+      const poly = roiPoints.map(p => [Math.round(p.x * 1000) / 1000, Math.round(p.y * 1000) / 1000]);
+      const gateMode = document.querySelector('input[name="gateMode"]:checked').value;
+
+      const formData = new FormData();
+      formData.append('file', currentFile);
+      formData.append('polygon', JSON.stringify(poly));
+      formData.append('gate_closed_override', gateMode);
+
+      try {
+        const res = await fetch('/api/roi/test_image', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          displayResult(data);
+        } else {
+          alert(data.error || 'Test failed.');
+        }
+      } catch (err) {
+        alert('Error running test: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 Test Image';
+      }
+    }
+
+    function displayResult(data) {
+      showingAnnotated = true;
+      annotatedDataUrl = data.preview_base64;
+      lastDownloadUrl = data.download_url;
+      lastDownloadName = data.download_filename || 'demo_result.jpg';
+
+      document.getElementById('previewImg').src = annotatedDataUrl;
+      document.getElementById('viewModeActions').style.display = 'flex';
+      document.getElementById('btnBackToEdit').style.display = 'inline-flex';
+      document.getElementById('btnDownloadProof').style.display = 'inline-flex';
+      drawCanvas();
+
+      // Update Metric Cards
+      const gateStateText = data.gate_state || (data.is_gate_closed ? 'CLOSED' : 'OPEN');
+      document.getElementById('resGate').textContent = gateStateText;
+      document.getElementById('resGate').style.color =
+        gateStateText === 'CLOSED' ? '#f87171' : (gateStateText === 'OPEN' ? '#34d399' : '#fbbf24');
+      document.getElementById('resGateSub').textContent = `Angle: ${Math.round(data.boom_angle)}° (${Math.round((data.gate_confidence || 0) * 100)}% conf)`;
+
+      document.getElementById('resTrain').textContent = data.train_detected ? 'YES (TRAIN)' : 'NONE';
+      document.getElementById('resTrain').style.color = data.train_detected ? '#c084fc' : '#94a3b8';
+      document.getElementById('resTrainSub').textContent = data.train_detected
+        ? `Occupancy: ${Math.round((data.train_occupancy_ratio || 0) * 100)}%`
+        : 'Tracks clear of train';
+
+      const inRoi = data.persons_in_roi ?? data.trespass_count ?? 0;
+      document.getElementById('resInRoi').textContent = inRoi;
+      document.getElementById('resInRoi').style.color =
+        (data.trespass_count > 0) ? '#f87171' : (inRoi > 0 ? '#34d399' : '#e2e8f0');
+      document.getElementById('resInRoiSub').textContent =
+        (data.trespass_count > 0) ? 'Trespassing (Gate Closed)' : (inRoi > 0 ? 'Safe (Gate Open)' : 'Zone Empty');
+
+      document.getElementById('resPersons').textContent = data.person_count ?? 0;
+      document.getElementById('evalTimestamp').textContent = `Tested at ${new Date().toLocaleTimeString()}`;
+
+      // Update Banner & Audio Beep
+      const banner = document.getElementById('resultBanner');
+      const icon = document.getElementById('bannerIcon');
+      const title = document.getElementById('bannerTitle');
+      const sub = document.getElementById('bannerSub');
+
+      banner.className = 'status-banner';
+
+      if (data.trespass_count > 0 && data.train_detected) {
+        banner.classList.add('danger');
+        icon.textContent = '🚨';
+        title.textContent = 'CRITICAL DANGER — EMERGENCY ALERT!';
+        sub.textContent = data.summary;
+        playAlertBeep(true);
+      } else if (data.train_detected && !data.is_gate_closed) {
+        banner.classList.add('danger');
+        icon.textContent = '🚨';
+        title.textContent = 'ALERT — TRAIN PRESENT WITH GATE OPEN!';
+        sub.textContent = data.summary;
+        playAlertBeep(true);
+      } else if (data.trespass_count > 0) {
+        banner.classList.add('warning');
+        icon.textContent = '⚠️';
+        title.textContent = 'WARNING — STUDENT ON CLOSED TRACKS';
+        sub.textContent = data.summary;
+        playAlertBeep(false);
+      } else if (data.train_detected) {
+        banner.classList.add('warning');
+        icon.textContent = '🚂';
+        title.textContent = 'CAUTION — TRAIN APPROACHING (CLEAR)';
+        sub.textContent = data.summary;
+      } else {
+        banner.classList.add('safe');
+        icon.textContent = '🟢';
+        title.textContent = !data.is_gate_closed && inRoi > 0
+          ? 'SAFE — GATE OPEN (NO ISSUE)'
+          : 'SAFE — CROSSING CLEAR';
+        sub.textContent = data.summary;
+      }
+
+      // Targeted PA Speaker Voice Callout
+      const calloutBox = document.getElementById('voiceCalloutBox');
+      const calloutText = document.getElementById('voiceCalloutText');
+      if (data.voice_callout) {
+        lastVoiceCallout = data.voice_callout;
+        calloutText.textContent = `"${data.voice_callout}"`;
+        calloutBox.style.display = 'block';
+        speakCallout(data.voice_callout, data.train_detected ? 700 : 250);
+      } else {
+        lastVoiceCallout = '';
+        calloutBox.style.display = 'none';
+      }
+    }
+
+    function speakCallout(text, delayMs = 0) {
+      if (!audioEnabled || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        setTimeout(() => {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = 1.02;
+          utter.pitch = 1.0;
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+        }, delayMs);
+      } catch (e) {
+        console.warn('TTS skipped:', e);
+      }
+    }
+
+    function replayVoiceCallout() {
+      if (!lastVoiceCallout || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(lastVoiceCallout);
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function showEditView() {
+      showingAnnotated = false;
+      if (rawImageDataUrl) {
+        document.getElementById('previewImg').src = rawImageDataUrl;
+      }
+      document.getElementById('btnBackToEdit').style.display = 'none';
+      drawCanvas();
+    }
+
+    function downloadProof() {
+      if (!lastDownloadUrl) return;
+      const a = document.createElement('a');
+      a.href = lastDownloadUrl;
+      a.download = lastDownloadName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // Offline Web Audio API Beep
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById('btnAudioToggle');
+      btn.textContent = audioEnabled ? '🔊 Alert Beep: ON' : '🔇 Alert Beep: OFF';
+      btn.classList.toggle('on', audioEnabled);
+    }
+
+    function playAlertBeep(isCritical) {
+      if (!audioEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const beeps = isCritical ? 3 : 1;
+        for (let i = 0; i < beeps; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = isCritical ? 'square' : 'sine';
+          osc.frequency.setValueAtTime(isCritical ? 980 : 660, ctx.currentTime + i * 0.22);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.22 + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.22);
+          osc.stop(ctx.currentTime + i * 0.22 + 0.17);
+        }
+      } catch (e) {
+        console.warn('Audio beep skipped:', e);
+      }
+    }
+
+    loadProfiles();
+  </script>
+</body>
+</html>

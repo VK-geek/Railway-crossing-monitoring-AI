@@ -1,0 +1,189 @@
+{
+  "active_profile": "Amrita Main Level-Crossing",
+  "profiles": {
+    "Amrita Main Level-Crossing": {
+      "name": "Amrita Main Level-Crossing",
+      "description": "Calibrated 4-point perspective trapezoid for Amrita entrance roadway",
+      "polygon_normalized": [
+        [
+          0.625,
+          0.587
+        ],
+        [
+          0.818,
+          0.65
+        ],
+        [
+          0.388,
+          0.698
+        ],
+        [
+          0.422,
+          0.58
+        ]
+      ],
+      "created_at": "2026-10-25 21:19:41"
+    },
+    "High-Angle Rail Bed View": {
+      "name": "High-Angle Rail Bed View",
+      "description": "Corridor polygon for elevated PTZ track watch",
+      "polygon_normalized": [
+        [
+          0.25,
+          0.45
+        ],
+        [
+          0.75,
+          0.45
+        ],
+        [
+          0.9,
+          0.95
+        ],
+        [
+          0.1,
+          0.95
+        ]
+      ],
+      "created_at": "2026-10-25 10:00:00"
+    },
+    "Station Approach Demo": {
+      "name": "Station Approach Demo",
+      "description": "Wide roadway and track intersection",
+      "polygon_normalized": [
+        [
+          0.15,
+          0.5
+        ],
+        [
+          0.85,
+          0.55
+        ],
+        [
+          0.92,
+          0.88
+        ],
+        [
+          0.05,
+          0.82
+        ]
+      ],
+      "created_at": "2026-10-25 10:00:00"
+    },
+    "Demo Test Angle": {
+      "name": "Demo Test Angle",
+      "description": "Camera test for demo",
+      "polygon_normalized": [
+        [
+          0.2,
+          0.4
+        ],
+        [
+          0.8,
+          0.4
+        ],
+        [
+          0.9,
+          0.9
+        ],
+        [
+          0.1,
+          0.9
+        ]
+      ],
+      "created_at": "2026-10-25 21:00:01"
+    },
+    "Amrita Ground Entrance (Today's Cam)": {
+      "name": "Amrita Ground Entrance (Today's Cam)",
+      "description": "Calibrated crossing corridor for photos taken today at Amrita entrance gate",
+      "polygon_normalized": [
+        [
+          0.22,
+          0.52
+        ],
+        [
+          0.82,
+          0.54
+        ],
+        [
+          0.88,
+          0.74
+        ],
+        [
+          0.12,
+          0.7
+        ]
+      ],
+      "created_at": "2026-10-25 21:26:00"
+    },
+    "Demo Angle 6": {
+      "name": "Demo Angle 6",
+      "description": "Calibrated via Demo UI",
+      "polygon_normalized": [
+        [
+          0.405,
+          0.63
+        ],
+        [
+          0.609,
+          0.624
+        ],
+        [
+          0.871,
+          0.7
+        ],
+        [
+          0.335,
+          0.739
+        ]
+      ],
+      "created_at": "2026-11-17 23:53:34"
+    },
+    "Demo Angle 7": {
+      "name": "Demo Angle 7",
+      "description": "Calibrated via Demo UI",
+      "polygon_normalized": [
+        [
+          0.634,
+          0.628
+        ],
+        [
+          0.948,
+          0.717
+        ],
+        [
+          0.346,
+          0.758
+        ],
+        [
+          0.392,
+          0.65
+        ]
+      ],
+      "created_at": "2026-11-17 23:54:36"
+    },
+    "Demo Angle 8": {
+      "name": "Demo Angle 8",
+      "description": "Calibrated via Demo UI",
+      "polygon_normalized": [
+        [
+          0.419,
+          0.599
+        ],
+        [
+          0.645,
+          0.587
+        ],
+        [
+          0.865,
+          0.639
+        ],
+        [
+          0.37,
+          0.685
+        ]
+      ],
+      "created_at": "2026-11-18 10:25:55"
+    }
+  }
+}

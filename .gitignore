@@ -1,0 +1,40 @@
+# Python & Cache
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Personal / Non-Project Files
+*.pdf
+*.zip
+.agents/
+
+# Large Media, Datasets & Training Artifacts
+*.mp4
+*.ogv
+*.webm
+dataset_gate/
+runs/
+yolo_predictions/
+saved_reviews/
+result/
+output_tests/
+drive-download-*/
+tdy/
+data/uploads/
+data/frames/
+data/frames_opening/
+
+# Ad-hoc Test & Generated Images in Root
+20261020_*.jpeg
+test_out_*.jpg
+test_primary_*.jpg
+test_overlap_*.jpg
+Misty Railway Crossing with Approaching Train.png
+Monsoon Train Crossing in the Hills.png
+
+# Base Pretrained Weights (auto-downloaded by Ultralytics; keep fine_tuned_gate_yolov8.pt)
+yolov8n.pt
+yolov8n-seg.pt
+yolo26n.pt

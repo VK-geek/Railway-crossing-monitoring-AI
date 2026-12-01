@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Railway Level-Crossing Gate Inspector | Amrita Safety MVP</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="top-nav">
+      <div class="brand">
+        <div class="pulse-indicator"></div>
+        <div>
+          <h1>RAILWAY CROSSING GATE INSPECTOR</h1>
+          <p class="subtitle">Amrita Safety MVP • Step 1: Real-Time Gate Open/Closed Verification</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge system-live">LIVE SYSTEM</span>
+        <span class="badge fps-badge" id="fpsDisplay">STABLE (EMA)</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="grid-layout">
+      <!-- Left Column: Video Feed, Presets & Upload -->
+      <section class="video-panel card">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot"></span>
+            <h2>Camera Feed & Detection Overlay</h2>
+          </div>
+            <button id="btnOpenRoiStudio" class="btn-roi-studio header-btn" onclick="openRoiStudio()" title="Interactive ROI Calibration & Multi-Scene Photo Testing Studio">
+              🎯 Scene ROI & Testing Studio
+            </button>
+            <button id="btnToggleRecordHeader" class="btn-record-video header-btn" onclick="toggleVideoRecording()" title="Record annotated video clip">
+              <span class="rec-dot"></span> <span id="recordHeaderBtnText">🎥 Record Clip</span>
+            </button>
+            <button id="btnDownloadSnapshotHeader" class="btn-download-snapshot" onclick="downloadCleanSnapshot()" title="Save clean annotated high-res photo for Sir / Review">📸 Save Photo</button>
+            <button id="btnEditRoi" class="btn-edit-roi" onclick="toggleRoiEditor()">📐 Quick ROI</button>
+            <div class="stream-source" id="currentSourceName">Loading source...</div>
+          </div>
+        </div>
+
+        <div class="video-wrapper" id="videoWrapper">
+          <img id="liveFeed" src="/video_feed" alt="Live Gate Detection Feed" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'640\' height=\'480\'><rect width=\'100%\' height=\'100%\' fill=\'%23111827\'/><text x=\'50%\' y=\'50%\' fill=\'%239CA3AF\' font-size=\'20\' font-family=\'sans-serif\' text-anchor=\'middle\'>Waiting for Video Stream...</text></svg>'">
+          
+          <!-- Interactive ROI Editor Canvas Overlay -->
+          <canvas id="roiEditorCanvas" class="roi-editor-canvas" style="display: none;"></canvas>
+
+          <!-- Floating Status Badge -->
+          <div class="floating-status" id="floatingStatus">
+            <div class="status-pill" id="statusPill">
+              <span class="status-light" id="statusLight"></span>
+              <span class="status-text" id="statusText">DETECTING...</span>
+            </div>
+            <div class="status-angle" id="statusAngle">Boom Angle: --°</div>
+          </div>
+        </div>
+
+        <!-- Clean Result Media Export Bar (Photos & Videos For Sir / Reviews) -->
+        <div class="video-actions-bar">
+          <div class="actions-left">
+            <button id="btnDownloadSnapshot" class="btn-download-snapshot main-action" onclick="downloadCleanSnapshot()" title="Save single clean annotated photo">
+              📸 Save Clean Photo
+            </button>
+            <button id="btnToggleRecord" class="btn-record-video main-action" onclick="toggleVideoRecording()" title="Record live annotated video clip">
+              <span class="rec-dot"></span> <span id="recordBtnText">🎥 Record Video Clip</span>
+            </button>
+            <button id="btnExportFullVideo" class="btn-export-full main-action" onclick="exportFullAnnotatedVideo()" title="Render whole selected video file with full annotations">
+              🎬 Export Full Video
+            </button>
+          </div>
+          <span class="snapshot-hint">Saves clean annotated photo/video with gate angles, red boundaries & safety tags</span>
+        </div>
+
+        <div id="snapshotToast" class="snapshot-toast" style="display: none;">
+          <span class="toast-icon">✓</span>
+          <span id="snapshotToastText">Clean report photo downloaded! Also saved to local <code>saved_reviews/</code></span>
+        </div>
+
+        <!-- Interactive ROI Editor Controls Bar -->
+        <div id="roiEditorToolbar" class="roi-editor-toolbar" style="display: none;">
+          <div class="roi-toolbar-info">
+            <span class="roi-badge-icon">📐</span>
+            <div>
+              <strong>Interactive Crossing Zone Calibrator</strong>
+              <p>Drag the 4 corner handles (P1, P2, P3, P4) on the feed to set the boundary. Pull the left pins inward to adjust the left side.</p>
+            </div>
+          </div>
+          <div class="roi-toolbar-actions">
+            <button type="button" class="roi-btn roi-btn-save" onclick="saveRoiCalibration()">✓ Save ROI</button>
+            <button type="button" class="roi-btn roi-btn-reset" onclick="resetRoiCalibration()">↺ Reset</button>
+            <button type="button" class="roi-btn roi-btn-cancel" onclick="closeRoiEditor()">✕ Close</button>
+          </div>
+        </div>
+
+        <!-- File Upload Zone -->
+        <div class="upload-section">
+          <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+            <input type="file" id="fileInput" accept="image/*,video/*" style="display: none;" onchange="handleFileUpload(event)">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">
+              <strong>Click to upload your own Photo or Video</strong>
+              <p>Supports JPG, PNG, MP4, WEBM — System will immediately detect Gate Open / Closed</p>
+            </div>
+            <button type="button" class="upload-btn">Browse Files</button>
+          </div>
+          <div class="upload-progress" id="uploadStatus" style="display: none;"></div>
+        </div>
+
+        <!-- Quick Switcher Buttons -->
+        <div class="quick-sources">
+          <span class="sources-label">Quick Test Presets:</span>
+          <div class="btn-group">
+            <button class="source-btn" onclick="selectSource('user_train_video')" style="background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #93c5fd; font-weight: 700;">★ Your Train Video (10s)</button>
+            <button class="source-btn" onclick="selectSource('crossing_zone_intruder')">⚠️ Concept (Intruder on Tracks)</button>
+            <button class="source-btn" onclick="selectSource('crossing_zone_clear')">🚂 Concept (Clear Crossing & Train)</button>
+            <button class="source-btn" onclick="selectSource('gate_image_closed')">🔴 Gate Closed Image</button>
+            <button class="source-btn" onclick="selectSource('gate_image_closing')">🟡 Gate Closing Image</button>
+            <button class="source-btn" onclick="selectSource('gate_image_open')">🟢 Gate Open Image</button>
+            <button class="source-btn active" onclick="selectSource('gate_video_oberhaun')">▶ Real Video (Gate Closing)</button>
+            <button class="source-btn" onclick="selectSource('barrier_opening_video')">▶ Real Video (Gate Opening)</button>
+            <button class="source-btn" onclick="selectSource('train_crossing_video')">🚂 Train Passing Video</button>
+            <button class="source-btn" onclick="selectSource('webcam')">📷 Laptop Webcam</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Verification Telemetry & Proof -->
+      <aside class="telemetry-panel">
+        <!-- Verification Card -->
+        <div class="card status-card">
+          <h3 class="card-title">Gate Status Decision</h3>
+          
+          <div class="state-banner-large" id="stateBannerLarge">
+            <div class="banner-icon" id="bannerIcon">❓</div>
+            <div class="banner-details">
+              <div class="banner-state" id="bannerState">ANALYZING</div>
+              <div class="banner-sub" id="bannerSub">Evaluating Boom Angle & Reflective Stripes</div>
+            </div>
+          </div>
+
+          <!-- Angle Gauge -->
+          <div class="gauge-section">
+            <div class="gauge-header">
+              <span>Boom Elevation Angle</span>
+              <span class="gauge-value" id="gaugeValue">0.0°</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" id="gaugeFill" style="width: 0%;"></div>
+              <div class="gauge-marker closed-marker" title="0° - 18° Closed">Closed (0-18°)</div>
+              <div class="gauge-marker closing-marker" title="18° - 65° Closing">Closing (18-65°)</div>
+              <div class="gauge-marker open-marker" title="65° - 90° Open">Open (65-90°)</div>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">Confidence</span>
+              <span class="metric-val" id="metricConf">--%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Stability Filter</span>
+              <span class="metric-val" id="metricFilter">EMA Active</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">PTZ Preset</span>
+              <span class="metric-val" id="metricPTZ">GATE_MONITOR</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Train Detected</span>
+              <span class="metric-val" id="metricTrain">NO</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 1 Verification Logic Explanation -->
+        <div class="card logic-card">
+          <h3 class="card-title">How Step 1 Works (For Sir/Review)</h3>
+          <ul class="logic-list">
+            <li>
+              <strong>1. Stripe Clustering:</strong> Red & White reflective stripes of the barrier are segmented using adaptive HSV masks.
+            </li>
+            <li>
+              <strong>2. Boom Angle Fitting:</strong> Collinear line angle of the boom is computed relative to ground.
+            </li>
+            <li>
+              <strong>3. State Decision:</strong>
+              <div class="rule-badges">
+                <span class="rule closed">&lt; 18° = CLOSED</span>
+                <span class="rule closing">18°-65° = CLOSING</span>
+                <span class="rule open">&gt; 65° = OPEN</span>
+              </div>
+            </li>
+            <li>
+              <strong>4. Debounce Filter:</strong> 5-frame sliding window prevents false triggers from cars, shadows, or birds.
+            </li>
+          </ul>
+        </div>
+
+        <!-- Event Log -->
+        <div class="card event-card">
+          <div class="card-title-row">
+            <h3 class="card-title">Live State Detection Log</h3>
+            <span class="badge-count" id="logCount">0 events</span>
+          </div>
+          <div class="event-stream" id="eventStream">
+            <div class="log-entry">Waiting for system events...</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- Multi-Scene ROI Calibration & Testing Studio Modal      -->
+  <!-- ======================================================== -->
+  <div id="roiStudioModal" class="roi-studio-modal" style="display: none;">
+    <div class="roi-studio-backdrop" onclick="closeRoiStudio()"></div>
+    <div class="roi-studio-window">
+      <!-- Studio Header -->
+      <div class="studio-header">
+        <div class="studio-header-left">
+          <div class="studio-icon-badge">🎯</div>
+          <div>
+            <h2>SCENE ROI CALIBRATION &amp; TESTING STUDIO</h2>
+            <p>Import Image • Draw &amp; Calibrate Danger Corridor • Save Scene Profiles • Test on Similar Photo Sets</p>
+          </div>
+        </div>
+        <div class="studio-header-right">
+          <div class="active-profile-pill" id="studioActiveProfileIndicator">
+            <span class="active-dot"></span>
+            <span>ACTIVE LIVE: <strong id="studioActiveProfileNameDisplay">Amrita Main Level-Crossing</strong></span>
+          </div>
+          <button class="studio-close-btn" onclick="closeRoiStudio()" title="Close Studio">✕</button>
+        </div>
+      </div>
+
+      <!-- Studio Content Grid -->
+      <div class="studio-body-grid">
+        <!-- LEFT COLUMN: Canvas & Profile Calibration -->
+        <div class="studio-col studio-calibration-pane">
+          <div class="pane-header-row">
+            <div class="pane-title">
+              <span class="pane-num">1</span>
+              <div>
+                <h3>Calibrate Scene ROI Profile</h3>
+                <span class="pane-desc">Set boundary coordinates for this specific camera angle</span>
+              </div>
+            </div>
+            
+            <div class="profile-select-group">
+              <label for="studioProfileSelect">Scene Profile:</label>
+              <select id="studioProfileSelect" onchange="onStudioProfileSelectChange()">
+                <option value="Amrita Main Level-Crossing">Amrita Main Level-Crossing (Active)</option>
+              </select>
+              <button class="btn-studio-small" onclick="createNewStudioProfile()" title="Create new scene profile">+ New</button>
+              <button class="btn-studio-small btn-danger" onclick="deleteCurrentStudioProfile()" title="Delete selected profile">🗑</button>
+            </div>
+          </div>
+
+          <!-- Reference Image Import Bar -->
+          <div class="ref-image-bar">
+            <span class="ref-label">Reference Image:</span>
+            <div class="ref-actions">
+              <button type="button" class="btn-ref-action" onclick="grabLiveCameraFrame()">📷 Grab Live Frame</button>
+              <button type="button" class="btn-ref-action" onclick="document.getElementById('studioRefFileInput').click()">📁 Import Calibration Photo</button>
+              <button type="button" class="btn-ref-action" id="btnToggleStudioLabels" onclick="toggleStudioLabels()" title="Toggle corner text labels on/off">👁️ Hide Labels</button>
+              <input type="file" id="studioRefFileInput" accept="image/*" style="display: none;" onchange="handleStudioRefFileUpload(event)">
+              <span id="studioRefFileName" class="ref-file-name">Source: Live Video Stream</span>
+            </div>
+          </div>
+
+          <!-- Interactive Canvas Viewport -->
+          <div class="studio-canvas-container" id="studioCanvasContainer">
+            <img id="studioRefImg" src="/video_feed" alt="Calibration Reference Frame" onload="onStudioRefImageLoaded()">
+            <canvas id="studioRoiCanvas"></canvas>
+          </div>
+
+          <!-- Live Precision Coordinates Strip (Outside Image, Zero-Occlusion) -->
+          <div class="studio-coords-strip" id="studioCoordsStrip">
+            <span class="coord-pill" id="coordP1"><strong>P1:</strong> 32%, 57%</span>
+            <span class="coord-pill" id="coordP2"><strong>P2:</strong> 75%, 62%</span>
+            <span class="coord-pill" id="coordP3"><strong>P3:</strong> 70%, 86%</span>
+            <span class="coord-pill" id="coordP4"><strong>P4:</strong> 6%, 73%</span>
+            <span class="coord-drag-hint">💡 Drag pins to move. Text auto-hides while dragging so nothing blocks the image.</span>
+          </div>
+
+          <!-- Shape Presets & Pin Controls -->
+          <div class="studio-presets-row">
+            <span class="presets-label">Quick Shape Presets:</span>
+            <div class="preset-buttons">
+              <button type="button" class="btn-preset-chip" onclick="applyStudioPreset('road_trapezoid')">📐 Roadway Trapezoid</button>
+              <button type="button" class="btn-preset-chip" onclick="applyStudioPreset('rail_corridor')">🛤 Rail Corridor</button>
+              <button type="button" class="btn-preset-chip" onclick="applyStudioPreset('wide_crossing')">🔲 Wide Bed</button>
+              <button type="button" class="btn-preset-chip" onclick="applyStudioPreset('reset_default')">↺ Reset</button>
+            </div>
+          </div>
+
+          <!-- Profile Metadata & Save Action -->
+          <div class="studio-profile-form">
+            <div class="form-row">
+              <div class="form-group flex-2">
+                <label for="studioInputProfileName">Profile Name:</label>
+                <input type="text" id="studioInputProfileName" placeholder="e.g. North Approach Cam - High Mount">
+              </div>
+              <div class="form-group flex-3">
+                <label for="studioInputProfileDesc">Scene Description / Notes:</label>
+                <input type="text" id="studioInputProfileDesc" placeholder="e.g. 4m pole mount overlooking tracks">
+              </div>
+            </div>
+
+            <div class="form-actions-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="studioCheckSetActive" checked>
+                <span>Set as Active System ROI for Live Detection Now</span>
+              </label>
+
+              <div class="action-buttons-group">
+                <button type="button" class="btn-activate-roi" onclick="activateCurrentStudioProfile()" title="Switch live system to this ROI immediately">
+                  ⚡ Set Active on Live System
+                </button>
+                <button type="button" class="btn-save-roi-profile" onclick="saveCurrentStudioProfile()">
+                  💾 Save Profile
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Test On Similar Photos -->
+        <div class="studio-col studio-test-pane">
+          <div class="pane-header-row">
+            <div class="pane-title">
+              <span class="pane-num">2</span>
+              <div>
+                <h3>Test On Similar Photos</h3>
+                <span class="pane-desc">Verify intrusion rules &amp; feet detection on photo set</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Test Photo Input: Upload or Preset Samples -->
+          <div class="test-input-card">
+            <div class="test-dropzone" id="studioTestDropzone" onclick="document.getElementById('studioTestFileInput').click()">
+              <input type="file" id="studioTestFileInput" accept="image/*" style="display: none;" onchange="handleStudioTestFileUpload(event)">
+              <div class="test-drop-icon">🧪</div>
+              <div class="test-drop-text">
+                <strong>Click or Drop a Test Photo from this Scene</strong>
+                <p>Run instant AI detection with this ROI to test intruders, bystanders, and trains</p>
+              </div>
+              <button type="button" class="upload-btn">Select Test Photo</button>
+            </div>
+
+            <!-- Quick Workspace Test Photo Presets -->
+            <div class="preset-test-samples">
+              <span class="sample-label">Or test sample photo:</span>
+              <div class="sample-btn-chips">
+                <button type="button" class="btn-sample-chip" onclick="runPresetSampleTest('student_trespass')">⚠️ Student on Tracks (Actual 00:01)</button>
+                <button type="button" class="btn-sample-chip" onclick="runPresetSampleTest('student_safe')">🟢 Student Safe (Actual 00:05)</button>
+                <button type="button" class="btn-sample-chip" onclick="runPresetSampleTest('train_crossing')">🚂 Train Passing (Actual 00:09)</button>
+                <button type="button" class="btn-sample-chip" onclick="runPresetSampleTest('concept_trespass')">🚨 Concept Intruder</button>
+              </div>
+            </div>
+
+            <!-- Simulation Parameters -->
+            <div class="sim-params-row">
+              <span class="sim-label">Gate State Simulation:</span>
+              <label class="radio-label">
+                <input type="radio" name="studioGateOverride" value="closed" checked>
+                <span>Gate Closed (Strict Safety)</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="studioGateOverride" value="auto">
+                <span>Auto-Detect Gate</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="studioGateOverride" value="open">
+                <span>Gate Open</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Test Result Verification Display -->
+          <div class="test-results-container" id="studioTestResultsContainer">
+            <div class="test-placeholder" id="studioTestPlaceholder">
+              <div class="ph-icon">🔬</div>
+              <h4>No Test Run Yet</h4>
+              <p>Upload a photo or click one of the sample buttons above to run instant verification using this ROI.</p>
+            </div>
+
+            <div class="test-output-card" id="studioTestOutputCard" style="display: none;">
+              <!-- Dynamic Threat Banner -->
+              <div class="test-banner" id="studioTestBanner">
+                <div class="test-banner-icon" id="studioTestBannerIcon">🚨</div>
+                <div>
+                  <div class="test-banner-title" id="studioTestBannerTitle">ANALYZING...</div>
+                  <div class="test-banner-sub" id="studioTestBannerSub">Ground footprint intrusion evaluation</div>
+                </div>
+              </div>
+
+              <!-- Annotated Preview Frame -->
+              <div class="test-preview-wrapper">
+                <img id="studioTestResultImg" src="" alt="Test Result Preview">
+              </div>
+
+              <!-- Telemetry Metrics Bar -->
+              <div class="test-metrics-grid">
+                <div class="test-metric-chip">
+                  <span class="m-label">Intruders in ROI</span>
+                  <span class="m-val" id="studioTestIntruders">0</span>
+                </div>
+                <div class="test-metric-chip">
+                  <span class="m-label">Total Persons</span>
+                  <span class="m-val" id="studioTestPersons">0</span>
+                </div>
+                <div class="test-metric-chip">
+                  <span class="m-label">Train Status</span>
+                  <span class="m-val" id="studioTestTrain">None</span>
+                </div>
+                <div class="test-metric-chip">
+                  <span class="m-label">Gate Evaluated</span>
+                  <span class="m-val" id="studioTestGate">CLOSED (4°)</span>
+                </div>
+              </div>
+
+              <!-- Result Actions Bar -->
+              <div class="test-actions-bar">
+                <button type="button" class="btn-download-test" id="btnDownloadTestResult" onclick="downloadStudioTestResult()">
+                  📸 Download Annotated Proof Photo
+                </button>
+                <span class="test-result-file" id="studioTestResultFilename">Saved to saved_reviews/</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

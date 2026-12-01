@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Amrita RailGuard — Mobile & Drone Dynamic Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(17, 24, 39, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      font-size: 24px;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hud-chip {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #93c5fd;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3b82f6;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.9); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0.8; }
+    }
+
+    main {
+      flex: 1;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Video Viewport */
+    .viewport-card {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cameraFeed, #annotatedCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #cameraFeed {
+      display: none;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-badge {
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+
+    /* Emergency Alert Banner */
+    .alert-banner {
+      padding: 12px 16px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      transition: all 0.3s ease;
+    }
+
+    .alert-banner.warning {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+
+    .alert-banner.critical {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #f87171;
+      animation: flashBorder 0.8s infinite;
+    }
+
+    @keyframes flashBorder {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+      50% { border-color: rgba(239, 68, 68, 0.2); box-shadow: none; }
+    }
+
+    .alert-icon {
+      font-size: 24px;
+    }
+
+    .alert-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .alert-sub {
+      font-size: 11px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    /* Metrics Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .telemetry-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .telemetry-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .telemetry-val {
+      font-size: 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .telemetry-val.alert {
+      color: var(--danger);
+    }
+
+    /* Controls */
+    .actions-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .info-footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 8px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-logo">🚂</span>
+      <div>
+        <div class="brand-title">Amrita RailGuard</div>
+        <div class="brand-sub">Moving Camera & Drone Mode</div>
+      </div>
+    </div>
+    <div class="hud-chip">
+      <span class="pulse-dot"></span>
+      <span id="hudMode">DYNAMIC AI</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Viewport Container -->
+    <div class="viewport-card">
+      <video id="cameraFeed" playsinline autoplay muted></video>
+      <img id="annotatedCanvas" src="output_tests/dynamic_rail/moving_camera_intruder_test.jpg" alt="Dynamic Stream">
+      
+      <div class="hud-overlay">
+        <span class="hud-badge" id="fpsBadge">15 FPS (GPU)</span>
+        <span class="hud-badge" id="angleBadge">AUTOCALIB ON</span>
+      </div>
+    </div>
+
+    <!-- Live Status Banner -->
+    <div class="alert-banner" id="alertBanner">
+      <span class="alert-icon" id="alertIcon">🛡️</span>
+      <div>
+        <div class="alert-title" id="alertTitle">CORRIDOR CLEAR</div>
+        <div class="alert-sub" id="alertSub">Dynamic track corridor actively monitoring for trespassers</div>
+      </div>
+    </div>
+
+    <!-- Telemetry -->
+    <div class="telemetry-grid">
+      <div class="telemetry-item">
+        <div class="telemetry-label">Trespassers</div>
+        <div class="telemetry-val" id="metricTrespass">0</div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-label">Persons Seen</div>
+        <div class="telemetry-val" id="metricPersons">0</div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-label">Inbound Train</div>
+        <div class="telemetry-val" id="metricTrain">NO</div>
+      </div>
+    </div>
+
+    <!-- Mobile Controls -->
+    <div class="actions-grid">
+      <button class="btn btn-primary" id="btnStartCam" onclick="toggleCamera()">
+        📷 Point Phone Camera from Height
+      </button>
+      <button class="btn btn-secondary" onclick="loadDronePreset()">
+        🚁 Test Aerial / Drone Video Preset
+      </button>
+    </div>
+
+    <div class="info-footer">
+      No trapezoid drawing required. The AI tracks converging rails, sleepers, and ballast dynamically in every frame at any angle or height.
+    </div>
+  </main>
+
+  <canvas id="hiddenCanvas" style="display: none;"></canvas>
+
+  <script>
+    let isStreaming = false;
+    let video = document.getElementById('cameraFeed');
+    let displayImg = document.getElementById('annotatedCanvas');
+    let hiddenCanvas = document.getElementById('hiddenCanvas');
+    let streamInterval = null;
+    let audioCtx = null;
+
+    function playBeep(freq = 880, duration = 0.25) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.warn("Audio error:", e);
+      }
+    }
+
+    async function toggleCamera() {
+      let btn = document.getElementById('btnStartCam');
+      if (isStreaming) {
+        stopCamera();
+        btn.innerHTML = "📷 Point Phone Camera from Height";
+        btn.classList.remove('btn-secondary');
+        btn.classList.add('btn-primary');
+        return;
+      }
+
+      try {
+        let stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        video.play();
+        isStreaming = true;
+        btn.innerHTML = "⏹ Stop Live Phone Stream";
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+        document.getElementById('hudMode').innerText = "LIVE PHONE CAM";
+
+        // Start processing loop (10-12 FPS)
+        streamInterval = setInterval(sendFrameToBackend, 180);
+      } catch (err) {
+        alert("Camera access error: " + err.message + "\nEnsure you granted camera permissions.");
+      }
+    }
+
+    function stopCamera() {
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+      }
+      clearInterval(streamInterval);
+      isStreaming = false;
+      document.getElementById('hudMode').innerText = "DYNAMIC AI";
+    }
+
+    async function sendFrameToBackend() {
+      if (!isStreaming || video.videoWidth === 0) return;
+
+      hiddenCanvas.width = 640;
+      hiddenCanvas.height = Math.round(640 * (video.videoHeight / video.videoWidth));
+      let ctx = hiddenCanvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, hiddenCanvas.width, hiddenCanvas.height);
+      let base64Image = hiddenCanvas.toDataURL('image/jpeg', 0.65);
+
+      let t0 = performance.now();
+      try {
+        let res = await fetch('/api/process_mobile_frame', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_base64: base64Image })
+        });
+        let data = await res.json();
+        let dt = Math.round(performance.now() - t0);
+        let fps = Math.round(1000 / Math.max(dt, 50));
+        document.getElementById('fpsBadge').innerText = `${fps} FPS (${dt}ms)`;
+
+        if (data.annotated_frame) {
+          displayImg.src = data.annotated_frame;
+        }
+
+        updateTelemetry(data);
+      } catch (e) {
+        console.error("Frame upload error:", e);
+      }
+    }
+
+    function updateTelemetry(data) {
+      let banner = document.getElementById('alertBanner');
+      let icon = document.getElementById('alertIcon');
+      let title = document.getElementById('alertTitle');
+      let sub = document.getElementById('alertSub');
+      let tTrespass = document.getElementById('metricTrespass');
+      let tPersons = document.getElementById('metricPersons');
+      let tTrain = document.getElementById('metricTrain');
+
+      tTrespass.innerText = data.trespass_count || 0;
+      tPersons.innerText = data.person_count || 0;
+      tTrain.innerText = data.train_count > 0 ? "YES" : "NO";
+
+      if (data.emergency === "CRITICAL_TRESPASSER") {
+        banner.className = "alert-banner critical";
+        icon.innerText = "🚨";
+        title.innerText = "CRITICAL: INTRUDER & TRAIN";
+        sub.innerText = "Person detected on active rails with approaching train!";
+        tTrespass.classList.add('alert');
+        playBeep(980, 0.4);
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+      } else if (data.emergency === "WARNING_TRESPASSER") {
+        banner.className = "alert-banner warning";
+        icon.innerText = "⚠️";
+        title.innerText = "WARNING: PERSON ON TRACKS";
+        sub.innerText = "Pedestrian stepped into the active track corridor";
+        tTrespass.classList.add('alert');
+        playBeep(660, 0.2);
+        if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+      } else if (data.emergency === "TRAIN_APPROACHING") {
+        banner.className = "alert-banner warning";
+        icon.innerText = "🚂";
+        title.innerText = "TRAIN APPROACHING";
+        sub.innerText = "Inbound train detected on tracks — corridor active";
+        tTrespass.classList.remove('alert');
+      } else {
+        banner.className = "alert-banner";
+        icon.innerText = "🛡️";
+        title.innerText = "CORRIDOR CLEAR";
+        sub.innerText = "Dynamic track corridor actively monitoring for trespassers";
+        tTrespass.classList.remove('alert');
+      }
+    }
+
+    function loadDronePreset() {
+      stopCamera();
+      displayImg.src = "output_tests/dynamic_rail/moving_camera_intruder_test.jpg";
+      updateTelemetry({
+        emergency: "CRITICAL_TRESPASSER",
+        person_count: 6,
+        trespass_count: 1,
+        train_count: 1
+      });
+    }
+  </script>
+</body>
+</html>

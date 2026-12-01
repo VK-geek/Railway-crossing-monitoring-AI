@@ -1,0 +1,34 @@
+{
+  "gate_roi": {
+    "name": "GATE_BARRIER_ZONE",
+    "box_normalized": [
+      0.04,
+      0.48,
+      0.3,
+      0.62
+    ],
+    "description": "Monitors the barrier arm movement (Open / Closing / Closed)"
+  },
+  "crossing_zone_roi": {
+    "name": "CROSSING_ZONE_RESTRICTED",
+    "polygon_normalized": [
+      [
+        0.625,
+        0.587
+      ],
+      [
+        0.818,
+        0.65
+      ],
+      [
+        0.388,
+        0.698
+      ],
+      [
+        0.422,
+        0.58
+      ]
+    ],
+    "description": "Perspective trapezoid covering the roadway crossing over railway tracks"
+  }
+}
