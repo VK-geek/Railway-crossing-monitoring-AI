@@ -5,6 +5,7 @@ Uses YOLOv8 to:
 2. Detect pedestrian / student trespassing in the track danger zone
 """
 
+import os
 import cv2
 import numpy as np
 from ultralytics import YOLO
@@ -17,7 +18,12 @@ from vision_hud_renderer import (
 
 class TrainAndTrespassDetector:
     def __init__(self, model_name: str = "yolov8n.pt", danger_roi: Optional[List[float]] = None):
-        self.model = YOLO(model_name)
+        engine_path = os.path.splitext(model_name)[0] + ".engine"
+        self.is_engine = os.path.exists(engine_path)
+        self.engine_imgsz = int(os.getenv("TRT_IMGSZ", "416"))
+        load_path = engine_path if self.is_engine else model_name
+        print(f"[TRAIN/TRESPASS DETECTOR] Loading {load_path} (TRT: {self.is_engine})...")
+        self.model = YOLO(load_path, task="detect") if self.is_engine else YOLO(load_path)
         # danger_roi can be [xmin, ymin, xmax, ymax] normalized (0.0 - 1.0) or list of (x,y) points
         self.danger_roi = danger_roi
         self.train_box_history = deque(maxlen=10) # Track bounding box sizes
@@ -181,7 +187,14 @@ class TrainAndTrespassDetector:
 
     def process_frame(self, frame: np.ndarray, is_gate_closed: bool = False) -> Dict[str, Any]:
         h, w = frame.shape[:2]
-        results = self.model(frame, verbose=False)[0]
+        if self.is_engine:
+            results = self.model(frame, imgsz=self.engine_imgsz, verbose=False)[0]
+        else:
+            fast_imgsz = os.getenv("FAST_IMGSZ")
+            if fast_imgsz:
+                results = self.model(frame, imgsz=int(fast_imgsz), verbose=False)[0]
+            else:
+                results = self.model(frame, verbose=False)[0]
         
         trains = []
         persons = []

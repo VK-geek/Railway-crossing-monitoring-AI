@@ -38,6 +38,8 @@ Monsoon Train Crossing in the Hills.png
 yolov8n.pt
 yolov8n-seg.pt
 yolo26n.pt
+*.engine
+*.onnx
 
 # Explicitly include curated Jetson test media
 !test_media/

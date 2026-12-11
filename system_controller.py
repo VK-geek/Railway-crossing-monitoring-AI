@@ -3,6 +3,7 @@ Master Railway Crossing System Orchestrator
 Coordinates Gate Detection (Fine-tuned YOLO), PTZ Camera Presets, Train Tracking, and Alert Dispatching.
 """
 
+import os
 import time
 import cv2
 import numpy as np
@@ -36,9 +37,12 @@ class CrossingSystemController:
         self.last_closed_gate_boxes = []
         self.last_closed_boom_angle = 4.0
         self.is_occlusion_locked = False
+        self._frame_idx = 0
+        self._last_gate_res = None
+        self.gate_skip_interval = int(os.getenv("GATE_SKIP_INTERVAL", "4"))
 
         # Auto-load calibrated Crossing Zone ROI from roi_config.json
-        import os, json
+        import json
         if os.path.exists("roi_config.json"):
             try:
                 with open("roi_config.json", "r") as f:
@@ -71,8 +75,23 @@ class CrossingSystemController:
     def process_frame(self, frame: np.ndarray, source_mode: str = "auto", is_static_image: bool = False) -> Dict[str, Any]:
         h, w = frame.shape[:2]
         
-        # 1. Run Pure Fine-Tuned YOLO Gate Detection
-        gate_res = self.gate_detector.process_frame(frame, is_static_image=is_static_image)
+        # 1. Run Pure Fine-Tuned YOLO Gate Detection (skip intermediate video frames for speed)
+        run_gate = (
+            is_static_image
+            or self._last_gate_res is None
+            or self.is_occlusion_locked
+            or (self._frame_idx % self.gate_skip_interval == 0)
+        )
+        if run_gate:
+            gate_res = self.gate_detector.process_frame(frame, is_static_image=is_static_image)
+            if not is_static_image:
+                self._last_gate_res = gate_res
+        else:
+            gate_res = self._last_gate_res
+
+        if not is_static_image:
+            self._frame_idx += 1
+
         raw_gate_state = gate_res["state"]
         raw_boom_angle = gate_res["angle"]
         raw_gate_boxes = gate_res.get("gate_boxes", [])

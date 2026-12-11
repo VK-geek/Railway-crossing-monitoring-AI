@@ -7,6 +7,7 @@ Detects the exact bounding box of the gate and classifies:
 - CLOSING / TRANSITION (Angled bounding box)
 """
 
+import os
 import cv2
 import numpy as np
 from ultralytics import YOLO
@@ -15,8 +16,12 @@ from collections import deque
 
 class GateDetector:
     def __init__(self, model_path: str = "fine_tuned_gate_yolov8.pt", conf_threshold: float = 0.15, buffer_size: int = 4, mode: str = "single_primary"):
-        print(f"[YOLO GATE DETECTOR] Loading fine-tuned model: {model_path} (Mode: {mode})...")
-        self.model = YOLO(model_path)
+        engine_path = os.path.splitext(model_path)[0] + ".engine"
+        self.is_engine = os.path.exists(engine_path)
+        self.engine_imgsz = int(os.getenv("TRT_IMGSZ", "416"))
+        load_path = engine_path if self.is_engine else model_path
+        print(f"[YOLO GATE DETECTOR] Loading fine-tuned model: {load_path} (Mode: {mode}, TRT: {self.is_engine})...")
+        self.model = YOLO(load_path, task="detect") if self.is_engine else YOLO(load_path)
         self.conf_threshold = conf_threshold
         self.mode = mode  # "single_primary" (Recommended) or "all_gates"
         
@@ -133,10 +138,16 @@ class GateDetector:
         Runs fine-tuned YOLO prediction and isolates the primary gate barrier.
         """
         h, w = frame.shape[:2]
-        if is_static_image:
+        if self.is_engine:
+            results = self.model(frame, imgsz=self.engine_imgsz, conf=self.conf_threshold, iou=0.45, verbose=False)[0]
+        elif is_static_image:
             results = self.model(frame, imgsz=1024, conf=self.conf_threshold, iou=0.45, verbose=False)[0]
         else:
-            results = self.model(frame, conf=self.conf_threshold, iou=0.45, verbose=False)[0]
+            fast_imgsz = os.getenv("FAST_IMGSZ")
+            if fast_imgsz:
+                results = self.model(frame, imgsz=int(fast_imgsz), conf=self.conf_threshold, iou=0.45, verbose=False)[0]
+            else:
+                results = self.model(frame, conf=self.conf_threshold, iou=0.45, verbose=False)[0]
         
         detected_gates = []
         raw_state = "UNKNOWN"
