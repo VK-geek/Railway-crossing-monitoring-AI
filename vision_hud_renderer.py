@@ -44,10 +44,13 @@ def draw_pill_badge(img: np.ndarray, text: str, pos: Tuple[int, int],
     x = max(6, min(x, w_img - w_badge - 6))
     y = max(6, min(y, h_img - h_badge - 6))
     
-    # Translucent glass fill
-    overlay = img.copy()
-    cv2.rectangle(overlay, (x, y), (x + w_badge, y + h_badge), bg_color, -1)
-    cv2.addWeighted(overlay, 0.85, img, 0.15, 0, img)
+    # Translucent glass fill (slice-only blend for high FPS on Jetson)
+    x2 = min(w_img, x + w_badge)
+    y2 = min(h_img, y + h_badge)
+    if x2 > x and y2 > y:
+        roi = img[y:y2, x:x2]
+        bg_patch = np.full_like(roi, bg_color)
+        cv2.addWeighted(bg_patch, 0.85, roi, 0.15, 0, roi)
     
     # 1px border
     b_col = border_color if border_color else bg_color
@@ -71,11 +74,14 @@ def draw_modern_box(img: np.ndarray, box: Tuple[int, int, int, int],
     x1, y1, x2, y2 = box
     h_img, w_img = img.shape[:2]
     
-    # 1. Soft interior tint
-    overlay = img.copy()
+    # 1. Soft interior tint (slice-only blend for high FPS on Jetson)
+    cx1, cy1 = max(0, x1), max(0, y1)
+    cx2, cy2 = min(w_img, x2), min(h_img, y2)
     alpha = 0.12 if is_alert else 0.05
-    cv2.rectangle(overlay, (x1, y1), (x2, y2), color, -1)
-    cv2.addWeighted(overlay, alpha, img, 1.0 - alpha, 0, img)
+    if cx2 > cx1 and cy2 > cy1:
+        roi = img[cy1:cy2, cx1:cx2]
+        tint = np.full_like(roi, color)
+        cv2.addWeighted(tint, alpha, roi, 1.0 - alpha, 0, roi)
     
     # 2. Fine boundary outline
     cv2.rectangle(img, (x1, y1), (x2, y2), color, 1, cv2.LINE_AA)
@@ -111,11 +117,17 @@ def draw_crossing_corridor(img: np.ndarray, polygon_norm: List[List[float]], is_
     h, w = img.shape[:2]
     pts = np.array([[int(p[0] * w), int(p[1] * h)] for p in polygon_norm], np.int32)
     
-    # 1. Translucent crimson tint
-    overlay = img.copy()
+    # 1. Translucent crimson tint (slice-only blend for high FPS on Jetson)
+    rx, ry, rw, rh = cv2.boundingRect(pts)
+    rx1, ry1 = max(0, rx), max(0, ry)
+    rx2, ry2 = min(w, rx + rw), min(h, ry + rh)
     fill_col = (0, 20, 200) if is_active_danger else (0, 15, 140)
-    cv2.fillPoly(overlay, [pts], fill_col)
-    cv2.addWeighted(overlay, 0.22, img, 0.78, 0, img)
+    if rx2 > rx1 and ry2 > ry1:
+        roi = img[ry1:ry2, rx1:rx2]
+        overlay = roi.copy()
+        shifted_pts = pts - np.array([rx1, ry1], dtype=np.int32)
+        cv2.fillPoly(overlay, [shifted_pts], fill_col)
+        cv2.addWeighted(overlay, 0.22, roi, 0.78, 0, roi)
     
     # 2. Modern dashed border (alternating Cyber Amber and Neon Ruby)
     n_pts = len(pts)
@@ -173,10 +185,13 @@ def draw_hud_banner(img: np.ndarray, status_title: str, status_sub: str, level: 
     bx = (w - bw) // 2
     by = h - bh - 16
     
-    # Glassmorphic floating banner
-    overlay = img.copy()
-    cv2.rectangle(overlay, (bx, by), (bx + bw, by + bh), bg_bar, -1)
-    cv2.addWeighted(overlay, 0.88, img, 0.12, 0, img)
+    # Glassmorphic floating banner (slice-only blend for high FPS on Jetson)
+    bx1, by1 = max(0, bx), max(0, by)
+    bx2, by2 = min(w, bx + bw), min(h, by + bh)
+    if bx2 > bx1 and by2 > by1:
+        roi = img[by1:by2, bx1:bx2]
+        bg_patch = np.full_like(roi, bg_bar)
+        cv2.addWeighted(bg_patch, 0.88, roi, 0.12, 0, roi)
     
     cv2.rectangle(img, (bx, by), (bx + bw, by + bh), border_col, 2, cv2.LINE_AA)
     
