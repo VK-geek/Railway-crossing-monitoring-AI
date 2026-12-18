@@ -339,7 +339,7 @@ def mjpeg_generator():
         if video_recorder.is_recording and annotated is not None:
             video_recorder.write_frame(annotated)
 
-        ret, jpeg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        ret, jpeg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 70])
         if not ret:
             continue
         
@@ -856,8 +856,9 @@ async def test_roi_image(
         return JSONResponse(status_code=400, content={"error": "Invalid image file."})
 
     h, w = im.shape[:2]
-    if w > 1280:
-        im = cv2.resize(im, (1280, int(h * (1280 / w))))
+    max_w = 800 if controller.gate_detector.is_engine else 1280
+    if w > max_w:
+        im = cv2.resize(im, (max_w, int(h * (max_w / w))))
         h, w = im.shape[:2]
 
     # Resolve polygon
@@ -876,7 +877,7 @@ async def test_roi_image(
 
     # Evaluate gate + train/trespass and measure inference time
     t0 = time.time()
-    gate_res = controller.gate_detector.process_frame(im, is_static_image=True)
+    gate_res = controller.gate_detector.process_frame(im, is_static_image=True, draw=False)
     if gate_closed_override == "closed":
         is_gate_closed = True
     elif gate_closed_override == "open":
@@ -894,21 +895,21 @@ async def test_roi_image(
     infer_ms = round((time.time() - t0) * 1000, 1)
     infer_fps = round(1000.0 / max(infer_ms, 1.0), 1)
 
-    # Composite annotations
+    # Composite annotations (reuse train_res copy without extra full-frame copy)
     if "annotated_frame" in train_res and train_res["annotated_frame"] is not None:
-        annotated = controller.gate_detector.draw_annotations(train_res["annotated_frame"].copy(), gate_res.get("gate_boxes", []))
+        annotated = controller.gate_detector.draw_annotations(train_res["annotated_frame"], gate_res.get("gate_boxes", []))
     else:
-        annotated = gate_res["annotated_frame"]
+        annotated = controller.gate_detector.draw_annotations(im.copy(), gate_res.get("gate_boxes", []))
 
-    # Save to saved_reviews/
+    # Save to saved_reviews/ asynchronously so SD-card I/O never blocks HTTP response
     os.makedirs("saved_reviews", exist_ok=True)
     ts = time.strftime("%Y%m%d_%H%M%S")
     out_filename = f"ROI_Test_Result_{ts}.jpg"
     out_path = os.path.join("saved_reviews", out_filename)
-    cv2.imwrite(out_path, annotated)
+    threading.Thread(target=cv2.imwrite, args=(out_path, annotated.copy()), daemon=True).start()
 
     # Encode to Base64 for instant preview
-    ret, jpeg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    ret, jpeg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 75])
     b64_str = base64.b64encode(jpeg.tobytes()).decode("utf-8")
 
     # Generate human summary
@@ -1066,7 +1067,14 @@ from dynamic_rail_tracker import DynamicRailTracker
 import base64
 from fastapi.responses import FileResponse
 
-dynamic_tracker = DynamicRailTracker()
+# Lazy-load DynamicRailTracker only when /mobile is used (saves ~500 MB RAM on Jetson Nano)
+dynamic_tracker = None
+
+def get_dynamic_tracker():
+    global dynamic_tracker
+    if dynamic_tracker is None:
+        dynamic_tracker = DynamicRailTracker()
+    return dynamic_tracker
 
 class MobileFrameRequest(BaseModel):
     image_base64: str
@@ -1089,7 +1097,7 @@ def process_mobile_frame(req: MobileFrameRequest):
         if frame is None:
             return {"error": "Invalid frame data"}
             
-        res = dynamic_tracker.process_frame(frame)
+        res = get_dynamic_tracker().process_frame(frame)
         
         _, buffer = cv2.imencode(".jpg", res["annotated_frame"], [cv2.IMWRITE_JPEG_QUALITY, 75])
         res_b64 = base64.b64encode(buffer).decode("utf-8")

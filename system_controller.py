@@ -83,7 +83,7 @@ class CrossingSystemController:
             or (self._frame_idx % self.gate_skip_interval == 0)
         )
         if run_gate:
-            gate_res = self.gate_detector.process_frame(frame, is_static_image=is_static_image)
+            gate_res = self.gate_detector.process_frame(frame, is_static_image=is_static_image, draw=False)
             if not is_static_image:
                 self._last_gate_res = gate_res
         else:

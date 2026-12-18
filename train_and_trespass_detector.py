@@ -19,12 +19,26 @@ from vision_hud_renderer import (
 )
 
 class TrainAndTrespassDetector:
+    # Only the 10 COCO classes used by crossing safety (person, vehicles, train, bags)
+    TARGET_CLASSES = [0, 1, 2, 3, 5, 6, 7, 24, 25, 26]
+
     def __init__(self, model_name: str = "yolov8n.pt", danger_roi: Optional[List[float]] = None):
-        engine_path = os.path.splitext(model_name)[0] + ".engine"
-        self.is_engine = os.path.exists(engine_path)
-        self.engine_imgsz = int(os.getenv("TRT_IMGSZ", "416"))
-        load_path = engine_path if self.is_engine else model_name
-        print(f"[TRAIN/TRESPASS DETECTOR] Loading {load_path} (TRT: {self.is_engine})...")
+        base = os.path.splitext(model_name)[0]
+        engine_320 = base + "_320.engine"
+        engine_path = base + ".engine"
+        if os.path.exists(engine_320):
+            self.is_engine = True
+            self.engine_imgsz = 320
+            load_path = engine_320
+        elif os.path.exists(engine_path):
+            self.is_engine = True
+            self.engine_imgsz = int(os.getenv("TRT_IMGSZ", "416"))
+            load_path = engine_path
+        else:
+            self.is_engine = False
+            self.engine_imgsz = int(os.getenv("TRT_IMGSZ", "416"))
+            load_path = model_name
+        print(f"[TRAIN/TRESPASS DETECTOR] Loading {load_path} (TRT: {self.is_engine}, imgsz: {self.engine_imgsz if self.is_engine else 'auto'})...")
         self.model = YOLO(load_path, task="detect") if self.is_engine else YOLO(load_path)
         # danger_roi can be [xmin, ymin, xmax, ymax] normalized (0.0 - 1.0) or list of (x,y) points
         self.danger_roi = danger_roi
@@ -190,13 +204,13 @@ class TrainAndTrespassDetector:
     def process_frame(self, frame: np.ndarray, is_gate_closed: bool = False) -> Dict[str, Any]:
         h, w = frame.shape[:2]
         if self.is_engine:
-            results = self.model(frame, imgsz=self.engine_imgsz, verbose=False)[0]
+            results = self.model(frame, imgsz=self.engine_imgsz, classes=self.TARGET_CLASSES, verbose=False)[0]
         else:
             fast_imgsz = os.getenv("FAST_IMGSZ")
             if fast_imgsz:
-                results = self.model(frame, imgsz=int(fast_imgsz), verbose=False)[0]
+                results = self.model(frame, imgsz=int(fast_imgsz), classes=self.TARGET_CLASSES, verbose=False)[0]
             else:
-                results = self.model(frame, verbose=False)[0]
+                results = self.model(frame, classes=self.TARGET_CLASSES, verbose=False)[0]
         
         trains = []
         persons = []

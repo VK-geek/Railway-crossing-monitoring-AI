@@ -135,7 +135,7 @@ class GateDetector:
         self.state_history.clear()
         self.current_state = "UNKNOWN"
 
-    def process_frame(self, frame: np.ndarray, is_static_image: bool = False) -> Dict[str, Any]:
+    def process_frame(self, frame: np.ndarray, is_static_image: bool = False, draw: bool = True) -> Dict[str, Any]:
         """
         Runs fine-tuned YOLO prediction and isolates the primary gate barrier.
         """
@@ -216,7 +216,7 @@ class GateDetector:
             state_out = self.current_state
             conf_out = self.confidence
 
-        annotated = self.draw_annotations(frame.copy(), final_gates)
+        annotated = self.draw_annotations(frame.copy(), final_gates) if draw else None
 
         return {
             "state": state_out,
