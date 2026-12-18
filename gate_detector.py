@@ -10,6 +10,8 @@ Detects the exact bounding box of the gate and classifies:
 import os
 import cv2
 import numpy as np
+if not hasattr(np, "bool"):
+    np.bool = bool
 from ultralytics import YOLO
 from typing import Dict, Any, List, Optional
 from collections import deque
