@@ -888,7 +888,8 @@
         (data.trespass_count > 0) ? 'Trespassing (Gate Closed)' : (inRoi > 0 ? 'Safe (Gate Open)' : 'Zone Empty');
 
       document.getElementById('resPersons').textContent = data.person_count ?? 0;
-      document.getElementById('evalTimestamp').textContent = `Tested at ${new Date().toLocaleTimeString()}`;
+      const speedText = data.inference_ms != null ? ` • ⚡ ${data.inference_ms} ms (${data.fps} FPS)` : '';
+      document.getElementById('evalTimestamp').textContent = `Tested at ${new Date().toLocaleTimeString()}${speedText}`;
 
       // Update Banner & Audio Beep
       const banner = document.getElementById('resultBanner');

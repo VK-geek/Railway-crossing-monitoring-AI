@@ -328,7 +328,11 @@ def mjpeg_generator():
     while True:
         frame = video_manager.get_frame()
         is_image = (video_manager.static_frame is not None)
+        t0 = time.time()
         telemetry = controller.process_frame(frame, is_static_image=is_image)
+        infer_ms = round((time.time() - t0) * 1000, 1)
+        telemetry["inference_ms"] = infer_ms
+        telemetry["fps"] = round(1000.0 / max(infer_ms, 1.0), 1)
         latest_telemetry = telemetry
 
         annotated = telemetry["annotated_frame"]
@@ -870,7 +874,8 @@ async def test_roi_image(
     if not poly:
         poly = controller.train_detector.danger_roi
 
-    # Evaluate gate
+    # Evaluate gate + train/trespass and measure inference time
+    t0 = time.time()
     gate_res = controller.gate_detector.process_frame(im, is_static_image=True)
     if gate_closed_override == "closed":
         is_gate_closed = True
@@ -886,6 +891,8 @@ async def test_roi_image(
         train_res = controller.train_detector.process_frame(im, is_gate_closed=is_gate_closed)
     finally:
         controller.train_detector.danger_roi = old_roi
+    infer_ms = round((time.time() - t0) * 1000, 1)
+    infer_fps = round(1000.0 / max(infer_ms, 1.0), 1)
 
     # Composite annotations
     if "annotated_frame" in train_res and train_res["annotated_frame"] is not None:
@@ -943,6 +950,8 @@ async def test_roi_image(
         "gate_state": gate_res["state"],
         "gate_confidence": gate_res.get("confidence", 0.0),
         "boom_angle": gate_res["angle"],
+        "inference_ms": infer_ms,
+        "fps": infer_fps,
         "is_gate_closed": is_gate_closed,
         "polygon_used": poly
     }
